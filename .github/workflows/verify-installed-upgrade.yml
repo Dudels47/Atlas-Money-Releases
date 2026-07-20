@@ -1,0 +1,44 @@
+name: Verify installed Atlas upgrade
+
+on:
+  workflow_dispatch:
+    inputs:
+      candidate_tag:
+        description: Draft release tag to verify
+        required: true
+        default: v1.0.11
+      source_commit:
+        description: Private source commit bound to the candidate
+        required: true
+      installer_sha256:
+        description: Expected SHA-256 of the candidate Setup.exe
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  installed-upgrade:
+    runs-on: windows-latest
+    timeout-minutes: 20
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Verify stable-to-candidate installation
+        shell: powershell
+        run: >-
+          .\.github\scripts\verify-installed-upgrade.ps1
+          -CandidateTag '${{ inputs.candidate_tag }}'
+          -SourceCommit '${{ inputs.source_commit }}'
+          -ExpectedInstallerSha256 '${{ inputs.installer_sha256 }}'
+          -OutputDir '${{ runner.temp }}\atlas-upgrade-proof'
+
+      - name: Upload installation proof
+        uses: actions/upload-artifact@v4
+        with:
+          name: atlas-${{ inputs.candidate_tag }}-installed-upgrade-proof
+          path: ${{ runner.temp }}\atlas-upgrade-proof\*.json
+          if-no-files-found: error
+          retention-days: 90
