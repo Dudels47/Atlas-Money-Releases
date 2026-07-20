@@ -1,6 +1,7 @@
 [CmdletBinding()]
 param(
   [Parameter(Mandatory = $true)][string]$CandidateTag,
+  [Parameter(Mandatory = $true)][long]$CandidateReleaseId,
   [Parameter(Mandatory = $true)][string]$SourceCommit,
   [Parameter(Mandatory = $true)][string]$ExpectedInstallerSha256,
   [Parameter(Mandatory = $true)][string]$OutputDir,
@@ -125,8 +126,23 @@ $baselineDir = Join-Path $downloadRoot 'baseline'
 $candidateDir = Join-Path $downloadRoot 'candidate'
 New-Item -ItemType Directory -Path $baselineDir, $candidateDir -Force | Out-Null
 gh release download $BaselineTag --repo $repo --pattern '*.Setup.exe' --dir $baselineDir --clobber
-gh release download $CandidateTag --repo $repo --pattern '*.Setup.exe' --dir $candidateDir --clobber
 if ($LASTEXITCODE -ne 0) { throw 'Release asset download failed' }
+$apiHeaders = @{
+  Accept = 'application/vnd.github+json'
+  Authorization = "Bearer $env:GH_TOKEN"
+  'X-GitHub-Api-Version' = '2022-11-28'
+  'User-Agent' = 'Atlas-installed-upgrade-gate'
+}
+$candidateRelease = Invoke-RestMethod -Uri "https://api.github.com/repos/$repo/releases/$CandidateReleaseId" -Headers $apiHeaders
+if ($candidateRelease.tag_name -ne $CandidateTag -or $candidateRelease.draft -ne $true) {
+  throw 'Candidate release ID is not the expected private draft'
+}
+$candidateAssets = @($candidateRelease.assets | Where-Object { $_.name -like '*.Setup.exe' })
+if ($candidateAssets.Count -ne 1) { throw 'Expected one candidate Setup.exe asset in the draft release' }
+$candidatePath = Join-Path $candidateDir $candidateAssets[0].name
+$assetHeaders = $apiHeaders.Clone()
+$assetHeaders.Accept = 'application/octet-stream'
+Invoke-WebRequest -Uri "https://api.github.com/repos/$repo/releases/assets/$($candidateAssets[0].id)" -Headers $assetHeaders -OutFile $candidatePath -UseBasicParsing
 $baselineSetup = @(Get-ChildItem -LiteralPath $baselineDir -Filter '*.Setup.exe' -File)
 $candidateSetup = @(Get-ChildItem -LiteralPath $candidateDir -Filter '*.Setup.exe' -File)
 if ($baselineSetup.Count -ne 1 -or $candidateSetup.Count -ne 1) { throw 'Expected one baseline and one candidate Setup.exe' }

@@ -10,6 +10,9 @@ on:
       source_commit:
         description: Private source commit bound to the candidate
         required: true
+      candidate_release_id:
+        description: Numeric GitHub draft release ID
+        required: true
       installer_sha256:
         description: Expected SHA-256 of the candidate Setup.exe
         required: true
@@ -31,6 +34,7 @@ jobs:
         run: >-
           .\.github\scripts\verify-installed-upgrade.ps1
           -CandidateTag '${{ inputs.candidate_tag }}'
+          -CandidateReleaseId '${{ inputs.candidate_release_id }}'
           -SourceCommit '${{ inputs.source_commit }}'
           -ExpectedInstallerSha256 '${{ inputs.installer_sha256 }}'
           -OutputDir '${{ runner.temp }}\atlas-upgrade-proof'
