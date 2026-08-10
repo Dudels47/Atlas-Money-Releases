@@ -6,7 +6,11 @@ on:
       candidate_tag:
         description: Draft release tag to verify
         required: true
-        default: v1.0.11
+        default: v1.0.21
+      baseline_tag:
+        description: Public stable version that must upgrade to the candidate
+        required: true
+        default: v1.0.20
       source_commit:
         description: Private source commit bound to the candidate
         required: true
@@ -34,6 +38,7 @@ jobs:
         run: >-
           .\.github\scripts\verify-installed-upgrade.ps1
           -CandidateTag '${{ inputs.candidate_tag }}'
+          -BaselineTag '${{ inputs.baseline_tag }}'
           -CandidateReleaseId '${{ inputs.candidate_release_id }}'
           -SourceCommit '${{ inputs.source_commit }}'
           -ExpectedInstallerSha256 '${{ inputs.installer_sha256 }}'
