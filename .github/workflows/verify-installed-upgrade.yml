@@ -8,9 +8,12 @@ on:
         required: true
         default: v1.0.20
       baseline_tag:
-        description: Published version that must upgrade to the candidate
+        description: Version that must upgrade to the candidate
         required: true
         default: v1.0.19
+      baseline_release_id:
+        description: Numeric GitHub private baseline release ID
+        required: true
       source_commit:
         description: Private source commit bound to the candidate
         required: true
@@ -40,6 +43,7 @@ jobs:
           .\.github\scripts\verify-installed-upgrade.ps1
           -CandidateTag '${{ inputs.candidate_tag }}'
           -BaselineTag '${{ inputs.baseline_tag }}'
+          -BaselineReleaseId '${{ inputs.baseline_release_id }}'
           -CandidateReleaseId '${{ inputs.candidate_release_id }}'
           -SourceCommit '${{ inputs.source_commit }}'
           -ExpectedInstallerSha256 '${{ inputs.installer_sha256 }}'
